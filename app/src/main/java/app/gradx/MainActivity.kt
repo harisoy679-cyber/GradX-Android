@@ -13,6 +13,9 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import java.io.File
+import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
@@ -51,7 +54,9 @@ class MainActivity : AppCompatActivity() {
             pickModel.launch(arrayOf("application/octet-stream", "*/*"))
         }
         findViewById<Button>(R.id.btnImage).setOnClickListener { pickImage.launch("image/*") }
-        findViewById<Button>(R.id.btnSave).setOnClickListener { save() }
+        findViewById<Button>(R.id.btnSave).setOnClickListener { save("PNG") }
+        findViewById<Button>(R.id.btnJpeg).setOnClickListener { save("JPEG") }
+        findViewById<Button>(R.id.btnTiff).setOnClickListener { save("TIFF") }
         findViewById<Button>(R.id.btnRun).setOnClickListener {
             val engine = remover
             val input = source
@@ -59,14 +64,15 @@ class MainActivity : AppCompatActivity() {
                 say("Load a compatible ONNX model and image first.")
                 return@setOnClickListener
             }
+            val useDivision = divide.isChecked
             say("Processing…")
             thread {
                 try {
-                    val corrected = engine.process(input, divide.isChecked)
+                    val corrected = engine.process(input, useDivision)
                     runOnUiThread {
                         result = corrected
                         preview.setImageBitmap(corrected)
-                        say("Processing complete.")
+                        say("Processing complete. Choose PNG, JPEG, or TIFF to export.")
                     }
                 } catch (e: Throwable) {
                     runOnUiThread { say("Processing failed: ${e.message}") }
@@ -114,19 +120,87 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun save() {
-        val bitmap = result ?: return say("No processed image to save.")
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "gradx_${System.currentTimeMillis()}.png")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/GradX")
+    private fun save(format: String) {
+        val bitmap = result ?: return say("No processed image to export.")
+        val extension = when (format) { "JPEG" -> "jpg"; "TIFF" -> "tif"; else -> "png" }
+        val mime = when (format) { "JPEG" -> "image/jpeg"; "TIFF" -> "image/tiff"; else -> "image/png" }
+        say("Exporting $format…")
+        thread {
+            var uri: Uri? = null
+            try {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, "gradx_${System.currentTimeMillis()}.$extension")
+                    put(MediaStore.Images.Media.MIME_TYPE, mime)
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/GradX")
+                }
+                uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: error("Could not create gallery entry")
+                val saved = contentResolver.openOutputStream(uri!!)?.use { output ->
+                    when (format) {
+                        "JPEG" -> bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)
+                        "TIFF" -> { writeTiff(bitmap, output); true }
+                        else -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    }
+                } ?: false
+                if (!saved) error("Encoder returned false")
+                runOnUiThread { say("$format exported to Pictures/GradX.") }
+            } catch (e: Throwable) {
+                uri?.let { contentResolver.delete(it, null, null) }
+                runOnUiThread { say("$format export failed: ${e.message}") }
+            }
         }
-        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: return say("Could not create gallery entry.")
-        val saved = contentResolver.openOutputStream(uri)?.use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-        } ?: false
-        say(if (saved) "Saved to Pictures/GradX." else "Image save failed.")
+    }
+
+    /** Writes a baseline, little-endian, uncompressed 8-bit RGB TIFF. */
+    private fun writeTiff(bitmap: Bitmap, output: OutputStream) {
+        val width = bitmap.width
+        val height = bitmap.height
+        val entries = 11
+        val ifdOffset = 8
+        val bitsOffset = ifdOffset + 2 + entries * 12 + 4
+        val pixelOffset = bitsOffset + 6
+        val pixelBytes = width.toLong() * height.toLong() * 3L
+        require(pixelBytes <= 0xFFFFFFFFL - pixelOffset) { "Image is too large for classic TIFF." }
+
+        val header = ByteBuffer.allocate(pixelOffset).order(ByteOrder.LITTLE_ENDIAN)
+        header.put('I'.code.toByte()).put('I'.code.toByte())
+        header.putShort(42.toShort()).putInt(ifdOffset)
+        header.position(ifdOffset)
+        header.putShort(entries.toShort())
+        fun entry(tag: Int, type: Int, count: Long, value: Long) {
+            header.putShort(tag.toShort())
+            header.putShort(type.toShort())
+            header.putInt(count.toInt())
+            header.putInt(value.toInt())
+        }
+        entry(256, 4, 1, width.toLong())       // ImageWidth
+        entry(257, 4, 1, height.toLong())      // ImageLength
+        entry(258, 3, 3, bitsOffset.toLong())  // BitsPerSample
+        entry(259, 3, 1, 1)                    // No compression
+        entry(262, 3, 1, 2)                    // RGB
+        entry(273, 4, 1, pixelOffset.toLong()) // StripOffsets
+        entry(277, 3, 1, 3)                    // SamplesPerPixel
+        entry(278, 4, 1, height.toLong())      // RowsPerStrip
+        entry(279, 4, 1, pixelBytes)           // StripByteCounts
+        entry(284, 3, 1, 1)                    // Chunky planar layout
+        entry(296, 3, 1, 2)                    // Inches
+        header.putInt(0) // next IFD
+        header.position(bitsOffset)
+        header.putShort(8.toShort()).putShort(8.toShort()).putShort(8.toShort())
+        output.write(header.array())
+
+        val row = IntArray(width)
+        val rgb = ByteArray(width * 3)
+        for (y in 0 until height) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
+            var p = 0
+            for (pixel in row) {
+                rgb[p++] = ((pixel shr 16) and 0xFF).toByte()
+                rgb[p++] = ((pixel shr 8) and 0xFF).toByte()
+                rgb[p++] = (pixel and 0xFF).toByte()
+            }
+            output.write(rgb)
+        }
     }
 
     private fun say(message: String) {
