@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private var result: Bitmap? = null
     private lateinit var preview: ImageView
     private lateinit var status: TextView
+    private lateinit var empty: TextView
 
     private val pickModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { loadModel(it) }
@@ -36,6 +37,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 result = null
                 preview.setImageBitmap(source)
+                empty.visibility = if (source == null) android.view.View.VISIBLE else android.view.View.GONE
                 say(source?.let { bmp -> "Image loaded: ${bmp.width} × ${bmp.height}" } ?: "Could not decode image.")
             } catch (e: Exception) {
                 say("Image error: ${e.message}")
@@ -48,6 +50,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         preview = findViewById(R.id.preview)
         status = findViewById(R.id.status)
+        empty = findViewById(R.id.empty)
         val divide = findViewById<CheckBox>(R.id.divide)
 
         findViewById<Button>(R.id.btnModel).setOnClickListener {
@@ -72,6 +75,7 @@ class MainActivity : AppCompatActivity() {
                     runOnUiThread {
                         result = corrected
                         preview.setImageBitmap(corrected)
+                        empty.visibility = android.view.View.GONE
                         say("Processing complete. Choose PNG, JPEG, or TIFF to export.")
                     }
                 } catch (e: Throwable) {
