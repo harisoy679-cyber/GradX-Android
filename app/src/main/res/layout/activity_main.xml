@@ -1,98 +1,185 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
-    android:background="#0D111B">
+    android:padding="16dp"
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="10dp">
+        android:paddingBottom="12dp">
+
         <ImageView
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:src="@drawable/ic_gradx_logo"
-            android:contentDescription="GradX logo" />
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Logo GradX"
+            android:src="@drawable/ic_logo" />
+
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="10dp">
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="GradX"
-                android:textColor="#F1F5FF"
+                android:textColor="@color/text"
                 android:textSize="23sp"
                 android:textStyle="bold" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ASTROPHOTOGRAPHY GRADIENT REMOVAL"
-                android:textColor="#91A4C4"
+                android:textColor="@color/muted"
                 android:textSize="9sp"
                 android:letterSpacing="0.08" />
         </LinearLayout>
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/preview"
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#151C2B"
-        android:contentDescription="Image preview"
-        android:scaleType="fitCenter" />
+        android:layout_marginBottom="10dp"
+        app:cardBackgroundColor="@color/surface"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/stroke"
+        app:strokeWidth="1dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <ImageView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Pratinjau foto"
+                android:padding="6dp"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/empty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="Pilih foto untuk memulai"
+                android:textColor="@color/muted"
+                android:textSize="14sp" />
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="8dp"
-        android:paddingBottom="4dp"
-        android:textColor="#D5E0F4"
-        android:text="Load a compatible ONNX model and an image." />
+        android:minHeight="34dp"
+        android:gravity="center_vertical"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:text="Choose a compatible GraXpert ONNX model."
+        android:textColor="@color/muted"
+        android:textSize="12sp" />
 
     <CheckBox
         android:id="@+id/divide"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:buttonTint="#78A9FF"
-        android:textColor="#D5E0F4"
-        android:text="Division correction (off = Subtraction)" />
+        android:buttonTint="@color/accent"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:text="Division correction (off = Subtraction)"
+        android:textColor="@color/text"
+        android:textSize="13sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
-        <Button android:id="@+id/btnModel" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_height="wrap_content"
-            android:text="Model" />
-        <Button android:id="@+id/btnImage" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_height="wrap_content"
-            android:text="Image" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnModel"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:text="Model lain"
+            android:textAllCaps="false"
+            app:strokeColor="@color/stroke" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnImage"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:text="Pilih foto"
+            android:textAllCaps="false" />
     </LinearLayout>
-    <Button
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnRun"
+        style="@style/Widget.Material3.Button"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Remove gradient" />
+        android:layout_height="54dp"
+        android:layout_marginTop="8dp"
+        android:text="Hapus gradien"
+        android:textAllCaps="false"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/accent"
+        app:cornerRadius="14dp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
-        <Button android:id="@+id/btnSave" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_height="wrap_content"
-            android:text="PNG" />
-        <Button android:id="@+id/btnJpeg" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_height="wrap_content"
-            android:text="JPEG" />
-        <Button android:id="@+id/btnTiff" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_height="wrap_content"
-            android:text="TIFF" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSave"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:text="PNG"
+            android:textAllCaps="false"
+            app:strokeColor="@color/stroke" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnJpeg"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="3dp"
+            android:layout_weight="1"
+            android:text="JPEG"
+            android:textAllCaps="false"
+            app:strokeColor="@color/stroke" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTiff"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="3dp"
+            android:layout_weight="1"
+            android:text="TIFF"
+            android:textAllCaps="false"
+            app:strokeColor="@color/stroke" />
     </LinearLayout>
 </LinearLayout>
